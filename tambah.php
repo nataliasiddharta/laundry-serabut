@@ -2,6 +2,22 @@
 include 'auth.php'; 
 include 'koneksi.php';
 $query_paket = mysqli_query($conn, "SELECT * FROM paket ORDER BY nama_paket ASC");
+
+// Function untuk menentukan satuan yang tepat
+function getSatuan($nama_paket) {
+    $nama_lower = strtolower($nama_paket);
+    
+    // Paket yang per satuan (bukan per kg)
+    $satuan_items = ['sepatu', 'tas', 'otak', 'helm', 'jaket kulit', 'jaket bulu', 'jas'];
+    
+    foreach ($satuan_items as $item) {
+        if (strpos($nama_lower, $item) !== false) {
+            return '/satuan';
+        }
+    }
+    
+    return '/kg';
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -101,9 +117,11 @@ $query_paket = mysqli_query($conn, "SELECT * FROM paket ORDER BY nama_paket ASC"
                     <label>Paket Layanan</label>
                     <select name="id_layanan" id="paketSelect" onchange="hitungHarga()" required>
                         <option value="" data-harga="0">- Pilih Paket -</option>
-                        <?php while($p = mysqli_fetch_array($query_paket)) { ?>
+                        <?php while($p = mysqli_fetch_array($query_paket)) { 
+                            $satuan = getSatuan($p['nama_paket']);
+                        ?>
                             <option value="<?= $p['id_layanan']; ?>" data-harga="<?= $p['harga']; ?>">
-                                <?= htmlspecialchars($p['nama_paket']); ?> (Rp <?= number_format($p['harga']); ?>/kg)
+                                <?= htmlspecialchars($p['nama_paket']); ?> (Rp <?= number_format($p['harga']); ?><?= $satuan; ?>)
                             </option>
                         <?php } ?>
                     </select>

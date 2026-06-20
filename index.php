@@ -12,6 +12,20 @@ $jml_selesai  = mysqli_fetch_array(mysqli_query($conn, "SELECT COUNT(*) as jml F
 $jml_total    = $jml_baru + $jml_proses + $jml_selesai;
 $pendapatan_bulan = mysqli_fetch_array(mysqli_query($conn, "SELECT SUM(harga) as total FROM pelanggan WHERE MONTH(tanggal_masuk)=MONTH(NOW()) AND YEAR(tanggal_masuk)=YEAR(NOW())"))['total'] ?? 0;
 
+// Statistik tambahan khusus Admin
+if (isset($_SESSION['role']) && $_SESSION['role'] === 'Admin') {
+    $total_pengeluaran = mysqli_fetch_array(mysqli_query($conn, "SELECT SUM(jumlah) as total FROM pengeluaran"))['total'] ?? 0;
+    $pengeluaran_bulan = mysqli_fetch_array(mysqli_query($conn, "SELECT SUM(jumlah) as total FROM pengeluaran WHERE MONTH(tanggal)=MONTH(NOW()) AND YEAR(tanggal)=YEAR(NOW())"))['total'] ?? 0;
+    $laba_bersih       = $total_pendapatan - $total_pengeluaran;
+    $laba_bulan        = $pendapatan_bulan - $pengeluaran_bulan;
+    $trx_hari_ini      = mysqli_fetch_array(mysqli_query($conn, "SELECT COUNT(*) as jml FROM pelanggan WHERE tanggal_masuk = CURDATE()"))['jml'] ?? 0;
+    $pendapatan_hari   = mysqli_fetch_array(mysqli_query($conn, "SELECT SUM(harga) as total FROM pelanggan WHERE tanggal_masuk = CURDATE()"))['total'] ?? 0;
+    $avg_transaksi     = $jml_total > 0 ? round($total_pendapatan / $jml_total) : 0;
+    $jml_paket         = mysqli_fetch_array(mysqli_query($conn, "SELECT COUNT(*) as jml FROM paket"))['jml'] ?? 0;
+    $jml_pelanggan     = mysqli_fetch_array(mysqli_query($conn, "SELECT COUNT(DISTINCT nama) as jml FROM pelanggan"))['jml'] ?? 0;
+    $profit_margin     = $total_pendapatan > 0 ? round(($laba_bersih / $total_pendapatan) * 100) : 0;
+}
+
 // Transaksi 7 hari terakhir (berdasarkan tanggal_masuk)
 $hari_label = []; $hari_jml = []; $maxJml = 1;
 for ($i = 6; $i >= 0; $i--) {
@@ -135,6 +149,7 @@ body::before { content:""; position:fixed; inset:0; background: radial-gradient(
     <p>Berikut ringkasan aktivitas Laundry Serabut hari ini · <?= date('l, j F Y') ?></p>
   </div>
 
+  <!-- Stats bersama: semua role lihat ini -->
   <div class="stats-grid">
     <div class="stat-card" style="--ac:var(--cyan)">
       <div class="stat-value"><?= $jml_total ?></div>
@@ -152,18 +167,58 @@ body::before { content:""; position:fixed; inset:0; background: radial-gradient(
       <div class="stat-value"><?= $jml_selesai ?></div>
       <div class="stat-label">Selesai</div>
     </div>
-    
-    <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'Admin') : ?>
-        <div class="stat-card" style="--ac:#cc88ff">
-          <div class="stat-value small">Rp <?= number_format($pendapatan_bulan, 0, ',', '.') ?></div>
-          <div class="stat-label">Pendapatan Bulan Ini</div>
-        </div>
-        <div class="stat-card" style="--ac:#ff9a60">
-          <div class="stat-value small">Rp <?= number_format($total_pendapatan, 0, ',', '.') ?></div>
-          <div class="stat-label">Total Pendapatan</div>
-        </div>
-    <?php endif; ?>
   </div>
+
+  <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'Admin') : ?>
+
+  <!-- Divider label Admin -->
+  <div style="display:flex;align-items:center;gap:14px;margin:28px 0 16px;">
+    <span style="font-size:0.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);white-space:nowrap;">Ringkasan Keuangan</span>
+    <div style="flex:1;height:1px;background:var(--border);"></div>
+    <a href="laporan.php" style="font-size:0.72rem;font-weight:700;color:var(--cyan);text-decoration:none;white-space:nowrap;">Lihat Laporan →</a>
+  </div>
+
+  <!-- Baris 1: Pendapatan hari ini & bulan -->
+  <div class="stats-grid">
+    <div class="stat-card" style="--ac:#00D9F5">
+      <div class="stat-value small">Rp <?= number_format($pendapatan_hari, 0, ',', '.') ?></div>
+      <div class="stat-label">Pendapatan Hari Ini</div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;"><?= $trx_hari_ini ?> transaksi masuk</div>
+    </div>
+    <div class="stat-card" style="--ac:#cc88ff">
+      <div class="stat-value small">Rp <?= number_format($pendapatan_bulan, 0, ',', '.') ?></div>
+      <div class="stat-label">Pendapatan Bulan Ini</div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">Pengeluaran: Rp <?= number_format($pengeluaran_bulan, 0, ',', '.') ?></div>
+    </div>
+    <div class="stat-card" style="--ac:#ff9a60">
+      <div class="stat-value small">Rp <?= number_format($total_pendapatan, 0, ',', '.') ?></div>
+      <div class="stat-label">Total Omset (All-time)</div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">Rata-rata: Rp <?= number_format($avg_transaksi, 0, ',', '.') ?>/trx</div>
+    </div>
+  </div>
+
+  <!-- Baris 2: Pengeluaran, Laba, Margin, Info -->
+  <div class="stats-grid" style="margin-top:14px;">
+    <div class="stat-card" style="--ac:var(--magenta)">
+      <div class="stat-value small">Rp <?= number_format($total_pengeluaran, 0, ',', '.') ?></div>
+      <div class="stat-label">Total Pengeluaran Ops</div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">Bulan ini: Rp <?= number_format($pengeluaran_bulan, 0, ',', '.') ?></div>
+    </div>
+    <div class="stat-card" style="--ac:var(--green)">
+      <div class="stat-value small" style="color:<?= $laba_bersih >= 0 ? 'var(--green)' : 'var(--magenta)' ?>">
+        Rp <?= number_format(abs($laba_bersih), 0, ',', '.') ?>
+      </div>
+      <div class="stat-label">Laba Bersih (All-time)</div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">Bulan ini: Rp <?= number_format($laba_bulan, 0, ',', '.') ?></div>
+    </div>
+    <div class="stat-card" style="--ac:#f5c542">
+      <div class="stat-value" style="color:#f5c542"><?= $profit_margin ?>%</div>
+      <div class="stat-label">Profit Margin</div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;"><?= $jml_pelanggan ?> pelanggan · <?= $jml_paket ?> paket aktif</div>
+    </div>
+  </div>
+
+  <?php endif; ?>
 
   <div class="charts-grid">
     <div class="chart-card">

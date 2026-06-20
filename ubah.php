@@ -2,6 +2,7 @@
 include 'koneksi.php';
 $id = $_GET['id'];
 $data = mysqli_fetch_array(mysqli_query($conn, "SELECT * FROM pelanggan WHERE id_pelanggan='$id'"));
+$query_paket = mysqli_query($conn, "SELECT * FROM paket ORDER BY nama_paket ASC");
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -95,10 +96,37 @@ $data = mysqli_fetch_array(mysqli_query($conn, "SELECT * FROM pelanggan WHERE id
                 <input type="text" name="telepon" value="<?= htmlspecialchars($data['telepon']); ?>" required>
             </div>
             
-            <div class="section-label">Detail Transaksi</div>
+            <div class="section-label">Detail Cucian & Pembayaran</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Paket Layanan</label>
+                    <select name="id_layanan" required>
+                        <option value="" >- Pilih Paket -</option>
+                        <?php while($p = mysqli_fetch_array($query_paket)) { ?>
+                            <option value="<?= $p['id_layanan']; ?>" <?= ($data['id_layanan'] == $p['id_layanan']) ? 'selected' : ''; ?>>
+                                <?= htmlspecialchars($p['nama_paket']); ?> (Rp <?= number_format($p['harga']); ?>/kg)
+                            </option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Berat (Kg)</label>
+                    <input type="number" step="0.1" name="berat" value="<?= htmlspecialchars($data['berat']); ?>" required>
+                </div>
+            </div>
+
             <div class="form-group">
-                <label>Berat (Kg)</label>
-                <input type="number" step="0.1" name="berat" value="<?= htmlspecialchars($data['berat']); ?>" required>
+                <label>Metode Pembayaran</label>
+                <select name="metode_bayar" required>
+                    <option value="Tunai" <?= ($data['metode_bayar'] == 'Tunai') ? 'selected' : ''; ?>>Tunai</option>
+                    <option value="QRIS" <?= ($data['metode_bayar'] == 'QRIS') ? 'selected' : ''; ?>>QRIS</option>
+                    <option value="Transfer" <?= ($data['metode_bayar'] == 'Transfer') ? 'selected' : ''; ?>>Transfer</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Keterangan Tambahan</label>
+                <textarea name="keterangan" placeholder="Catatan pakaian robek, luntur, jenis pakaian, dll (opsional)"><?= htmlspecialchars($data['keterangan']); ?></textarea>
             </div>
             
             <div class="section-label">Tanggal</div>

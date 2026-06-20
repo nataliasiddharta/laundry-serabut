@@ -25,7 +25,20 @@ if (isset($_GET['hapus'])) {
     echo "<script>window.location.href='pengeluaran.php';</script>"; exit();
 }
 
-$query = mysqli_query($conn, "SELECT * FROM pengeluaran ORDER BY tanggal DESC, id_pengeluaran DESC");
+// Logika search
+$where = "1=1";
+$search = isset($_GET['search']) ? mysqli_real_escape_string($conn, $_GET['search']) : '';
+
+if ($search) {
+    $where .= " AND keterangan LIKE '%$search%'";
+}
+
+$query = mysqli_query($conn, "SELECT * FROM pengeluaran WHERE $where ORDER BY tanggal DESC, id_pengeluaran DESC");
+
+// Hitung total pengeluaran
+$total_query = mysqli_query($conn, "SELECT SUM(jumlah) as total FROM pengeluaran WHERE $where");
+$total_row = mysqli_fetch_assoc($total_query);
+$total_pengeluaran = $total_row['total'] ?? 0;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -48,14 +61,23 @@ $query = mysqli_query($conn, "SELECT * FROM pengeluaran ORDER BY tanggal DESC, i
         html, body { min-height: 100%; background-color: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; transition: 0.3s; }
         
         .page { margin-left: var(--sidebar-w); padding: 36px 32px 60px; min-height: 100vh; }
-        @media (max-width: 880px) { .page { margin-left: 0; padding: 24px 16px 48px; } }
+        @media (max-width: 880px) { .page { margin-left: 0; padding: 16px 12px 40px; } }
 
         .page-header { margin-bottom: 28px; }
         .page-header h1 { font-size: 1.6rem; font-weight: 800; color: var(--text); }
         .page-header p { color: var(--muted); font-size: 0.85rem; margin-top: 5px; }
+        @media (max-width: 880px) { 
+            .page-header h1 { font-size: 1.3rem; }
+            .page-header p { font-size: 0.75rem; }
+            .page-header { margin-bottom: 20px; }
+        }
 
         .form-container { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; margin-bottom: 24px; }
         .form-container h3 { font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 16px; text-transform: uppercase; }
+        @media (max-width: 880px) {
+            .form-container { border-radius: 16px; padding: 14px; margin-bottom: 16px; }
+            .form-container h3 { font-size: 0.9rem; margin-bottom: 12px; }
+        }
         
         .form-row { display: grid; grid-template-columns: 1.2fr 2fr 1.2fr auto; gap: 16px; align-items: flex-end; }
         .form-group { display: flex; flex-direction: column; gap: 6px; }
@@ -69,21 +91,47 @@ $query = mysqli_query($conn, "SELECT * FROM pengeluaran ORDER BY tanggal DESC, i
         .btn-submit:hover { opacity: 0.9; }
 
         .table-container { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; }
+        @media (max-width: 880px) {
+            .table-container { border-radius: 16px; padding: 0; }
+        }
         .laundry-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
         .laundry-table th { padding: 14px 16px; color: var(--cyan); text-transform: uppercase; font-size: 0.75rem; border-bottom: 2px solid var(--border); }
         .laundry-table td { padding: 16px; color: var(--text); border-bottom: 1px solid var(--border); }
         
         .btn-delete { padding: 6px 14px; border-radius: 8px; text-decoration: none; background: rgba(255, 45, 143, 0.1); color: var(--magenta); border: 1px solid var(--magenta); }
 
+        .filter-container { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; margin-bottom: 24px; }
+        .filter-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: flex-end; }
+        .btn-submit { padding: 12px 24px; border-radius: 12px; background: var(--cyan); color: #000; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; font-size: 0.88rem; }
+        .btn-submit:hover { opacity: 0.9; }
+        .btn-reset { padding: 12px 24px; border-radius: 12px; background: rgba(0, 217, 245, 0.1); color: var(--cyan); border: 1px solid var(--cyan); font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.78rem; text-decoration: none; display: inline-block; }
+        .btn-reset:hover { background: rgba(0, 217, 245, 0.2); }
+
+        .total-box { background: rgba(0, 217, 245, 0.08); border: 1px solid rgba(0, 217, 245, 0.2); border-radius: 16px; padding: 20px 24px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; }
+        .total-box .label { font-size: 0.85rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .total-box .value { font-size: 1.6rem; font-weight: 800; color: var(--cyan); }
+        [data-theme="light"] .total-box .value { color: #007fa1; }
+
         @media (max-width: 880px) {
             .form-row { grid-template-columns: 1fr; }
+            .filter-row { grid-template-columns: 1fr; gap: 10px; }
+            .filter-container { padding: 16px; }
+            .form-group label { font-size: 0.75rem; }
+            input { padding: 10px 12px; font-size: 0.85rem; }
+            .btn-submit { padding: 10px 20px; font-size: 0.8rem; }
+            .btn-reset { padding: 8px 14px; font-size: 0.75rem; }
+            .total-box { padding: 14px 16px; }
+            .total-box .value { font-size: 1.2rem; }
+            .form-container { padding: 16px; }
+            .form-container h3 { font-size: 0.95rem; margin-bottom: 12px; }
             .table-container { padding: 0; background: transparent; border: none; }
             .laundry-table, thead, tbody, th, td, tr { display: block; }
             thead { display: none; }
-            tr { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-            td { display: flex; justify-content: space-between; padding: 8px 0; border: none; }
+            tr { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+            td { display: flex; justify-content: space-between; padding: 6px 0; border: none; font-size: 0.85rem; }
             td::before { content: attr(data-label); font-weight: 700; color: var(--cyan); }
-            td:last-child { display: block; text-align: right; margin-top: 10px; }
+            td:last-child { display: block; text-align: right; margin-top: 8px; }
+            .btn-delete { padding: 6px 12px; font-size: 0.75rem; }
         }
     </style>
 </head>
@@ -93,6 +141,24 @@ $query = mysqli_query($conn, "SELECT * FROM pengeluaran ORDER BY tanggal DESC, i
     <div class="page-header">
         <h1>Catatan Pengeluaran</h1>
         <p>Log pembukuan biaya operasional toko</p>
+    </div>
+    
+    <div class="total-box">
+        <div class="label">Total Pengeluaran</div>
+        <div class="value">Rp <?= number_format($total_pengeluaran, 0, ',', '.'); ?></div>
+    </div>
+    
+    <div class="filter-container">
+        <form action="pengeluaran.php" method="GET" style="margin: 0;">
+            <div class="filter-row">
+                <div class="form-group" style="margin: 0;">
+                    <label>Cari Keterangan</label>
+                    <input type="text" name="search" placeholder="Contoh: Deterjen, sabun..." value="<?= htmlspecialchars($search); ?>">
+                </div>
+                <button type="submit" class="btn-submit" style="padding: 12px 24px; margin: 0;">Cari</button>
+                <a href="pengeluaran.php" class="btn-reset">Reset</a>
+            </div>
+        </form>
     </div>
     
     <div class="form-container">

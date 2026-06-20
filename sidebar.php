@@ -188,8 +188,8 @@ function menu_aktif($file, $halaman_ini) {
         <div class="user-card">
             <div class="user-avatar"><?= strtoupper(substr($user_nama ?? 'A', 0, 1)) ?></div>
             <div class="user-info">
-                <div class="u-name"><?= htmlspecialchars($user_nama ?? 'Admin') ?></div>
-                <div class="u-role"><?= htmlspecialchars($user_role ?? 'Staff') ?></div>
+                <div class="u-name"><?= htmlspecialchars($user_nama ?? 'Administrator') ?></div>
+                <div class="u-role"><?= htmlspecialchars($user_role ?? 'Admin') ?></div>
             </div>
         </div>
         <a href="logout.php" class="btn-logout" onclick="return confirm('Keluar dari sistem?')">Keluar</a>

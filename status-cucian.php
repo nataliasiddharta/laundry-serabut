@@ -16,7 +16,11 @@ if (isset($_POST['ubah_status'])) {
     exit();
 }
 
-$query = mysqli_query($conn, "SELECT * FROM pelanggan ORDER BY id_pelanggan DESC");
+// Logika Pencarian
+$search = isset($_GET['cari']) ? mysqli_real_escape_string($conn, $_GET['cari']) : '';
+$where = $search != '' ? "WHERE nama LIKE '%$search%' OR telepon LIKE '%$search%'" : "";
+
+$query = mysqli_query($conn, "SELECT * FROM pelanggan $where ORDER BY id_pelanggan DESC");
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -39,9 +43,14 @@ $query = mysqli_query($conn, "SELECT * FROM pelanggan ORDER BY id_pelanggan DESC
         .main-content { margin-left: var(--sidebar-w); padding: 36px 32px 60px; min-height: 100vh; }
         @media (max-width: 880px) { .main-content { margin-left: 0; padding: 24px 16px 48px; } }
 
-        .header-section { margin-bottom: 28px; }
+        .header-section { margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-end; }
         .header-section h1 { font-size: 1.6rem; font-weight: 800; }
         .header-section p { color: var(--muted); font-size: 0.85rem; margin-top: 5px; }
+
+        /* Search Bar Style */
+        .search-form { display: flex; }
+        .search-input { background: var(--card); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; color: var(--text); outline: none; width: 250px; }
+        .search-input:focus { border-color: var(--cyan); }
 
         .table-container { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; overflow-x: auto; }
         .laundry-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
@@ -67,8 +76,13 @@ $query = mysqli_query($conn, "SELECT * FROM pelanggan ORDER BY id_pelanggan DESC
 <?php include 'sidebar.php'; ?>
 <main class="main-content">
     <div class="header-section">
-        <h1>Status Cucian Pelanggan</h1>
-        <p>Pantau dan perbarui tahapan proses pengerjaan laundry secara real-time</p>
+        <div>
+            <h1>Status Cucian Pelanggan</h1>
+            <p>Pantau dan perbarui tahapan proses pengerjaan laundry secara real-time</p>
+        </div>
+        <form method="GET" class="search-form">
+            <input type="text" name="cari" class="search-input" placeholder="Cari nama atau telepon..." value="<?= htmlspecialchars($search); ?>">
+        </form>
     </div>
     <div class="table-container">
         <table class="laundry-table">
